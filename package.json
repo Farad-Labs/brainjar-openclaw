@@ -1,0 +1,25 @@
+{
+  "name": "brainjar-openclaw",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "OpenClaw memory plugin backed by Brainjar (local SQLite — FTS5, fuzzy, graph, vector search)",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "openclaw": {
+    "extensions": ["./dist/index.js"]
+  },
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc --watch",
+    "clean": "rm -rf dist"
+  },
+  "peerDependencies": {
+    "openclaw": ">=2026.2.3-1"
+  },
+  "devDependencies": {
+    "@sinclair/typebox": "^0.34.0",
+    "@types/node": "^22.0.0",
+    "openclaw": "2026.3.28",
+    "typescript": "^5.3.0"
+  }
+}

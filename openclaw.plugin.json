@@ -1,0 +1,44 @@
+{
+  "id": "brainjar-openclaw",
+  "name": "Memory (Brainjar)",
+  "kind": "memory",
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "brainjarBin": {
+        "type": "string",
+        "description": "Path to brainjar binary (default: 'brainjar' in PATH)"
+      },
+      "configPath": {
+        "type": "string",
+        "description": "Path to brainjar.toml config file (default: auto-detect)"
+      },
+      "autoRecall": {
+        "type": "boolean",
+        "description": "Inject memories before each agent run (default: true)"
+      },
+      "autoSync": {
+        "type": "boolean",
+        "description": "Auto-sync memory files after each agent run (default: true)"
+      },
+      "syncOnStartup": {
+        "type": "boolean",
+        "description": "Sync memory files when the plugin starts (default: true)"
+      },
+      "maxResults": {
+        "type": "number",
+        "description": "Max recall results to inject (default: 5)"
+      },
+      "minScore": {
+        "type": "number",
+        "description": "Minimum score threshold for recall results (default: 0.3)"
+      },
+      "recallMode": {
+        "type": "string",
+        "enum": ["all", "remote", "local"],
+        "description": "Search mode for auto-recall (default: 'remote')"
+      }
+    }
+  }
+}
