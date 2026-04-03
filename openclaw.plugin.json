@@ -32,12 +32,12 @@
       },
       "minScore": {
         "type": "number",
-        "description": "Minimum score threshold for recall results (default: 0.3)"
+        "description": "Minimum score threshold for recall results (default: 0.1)"
       },
       "recallMode": {
         "type": "string",
-        "enum": ["all", "remote", "local"],
-        "description": "Search mode for auto-recall (default: 'remote')"
+        "enum": ["smart", "all", "text", "graph", "fuzzy", "vector", "local"],
+        "description": "Search mode for auto-recall (default: 'smart')"
       }
     }
   }

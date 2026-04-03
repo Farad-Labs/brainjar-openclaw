@@ -1,90 +1,119 @@
 # brainjar-openclaw
 
-OpenClaw memory plugin backed by [Brainjar](https://github.com/Farad-Labs/brainjar) — AWS Bedrock Knowledge Bases + S3 + local fuzzy search.
+OpenClaw memory plugin powered by [Brainjar](https://github.com/Farad-Labs/brainjar) — local SQLite with FTS5, fuzzy correction, entity graph, and vector search.
 
-## What it does
+## What It Does
 
-1. **Auto-recall** — before each agent run, searches Brainjar for relevant memories and prepends them as `<brainjar_memories>` context
-2. **Auto-sync** — after each successful agent run, triggers `brainjar sync --no-wait` (fire-and-forget)
-3. **Startup sync** — syncs on gateway start so your KBs stay fresh
-4. **Agent tools** — exposes `memory_search`, `memory_sync`, `memory_status` as LLM-callable tools
-5. **CLI commands** — `openclaw brainjar status`, `openclaw brainjar sync`, `openclaw brainjar search <query>`
+Gives your OpenClaw agent persistent memory across sessions:
 
-## Requirements
+- **Auto-recall** — before each agent run, searches your knowledge bases and injects relevant context (uses `--smart` mode by default: LLM extracts targeted queries from conversation)
+- **Auto-sync** — after each agent run, syncs new/changed files to the index
+- **Agent tools** — `memory_search`, `memory_retrieve`, `memory_list`, `memory_sync`, `memory_status`
+- **CLI commands** — `openclaw brainjar search|retrieve|sync|list|status`
 
-- `brainjar` binary in PATH (or configure `brainjarBin`)
-- Brainjar configured with a valid `brainjar.toml` (or set `configPath`)
-- AWS credentials with Bedrock + S3 access
+## Prerequisites
+
+Install [Brainjar](https://github.com/Farad-Labs/brainjar):
+
+```bash
+brew install rust        # macOS
+cargo install brainjar
+```
+
+Initialize a knowledge base:
+
+```bash
+cd ~/my-agent-workspace
+brainjar init
+brainjar sync
+```
 
 ## Installation
 
 ```bash
-openclaw plugins install ~/Code/personal/brainjar-openclaw
+# Clone
+git clone https://github.com/Farad-Labs/brainjar-openclaw
+cd brainjar-openclaw
+npm install
+npm run build
+
+# Register with OpenClaw
+openclaw config set plugins.entries.brainjar-openclaw.path /path/to/brainjar-openclaw
+openclaw config set plugins.entries.brainjar-openclaw.config.configPath /path/to/brainjar.toml
+openclaw config set agents.defaults.memory brainjar-openclaw
 ```
 
 ## Configuration
 
-After installing, configure via `openclaw config`:
+All options in `openclaw.plugin.json` — set via `openclaw config set plugins.entries.brainjar-openclaw.config.<key> <value>`:
 
-```bash
-# Custom binary path
-openclaw config set plugins.entries.brainjar-openclaw.config.brainjarBin /path/to/brainjar
+| Option | Default | Description |
+|--------|---------|-------------|
+| `brainjarBin` | `brainjar` | Path to brainjar binary |
+| `configPath` | auto-detect | Path to `brainjar.toml` |
+| `autoRecall` | `true` | Inject memories before each agent run |
+| `autoSync` | `true` | Sync files after each agent run |
+| `syncOnStartup` | `true` | Sync on plugin load |
+| `maxResults` | `5` | Max results for auto-recall |
+| `minScore` | `0.1` | Minimum score threshold |
+| `recallMode` | `smart` | Search mode for auto-recall |
 
-# Custom config file
-openclaw config set plugins.entries.brainjar-openclaw.config.configPath /path/to/brainjar.toml
+### Recall Modes
 
-# Disable auto-recall
-openclaw config set plugins.entries.brainjar-openclaw.config.autoRecall false
+| Mode | Description |
+|------|-------------|
+| `smart` | LLM extracts targeted queries from conversation, fans out searches, deduplicates (default) |
+| `all` | FTS5 + entity graph + vector similarity |
+| `text` | FTS5 full-text only |
+| `graph` | Entity/relationship traversal |
+| `fuzzy` | Typo-corrected FTS + graph |
+| `vector` | Semantic similarity (embedding KNN) |
+| `local` | Local nucleo fuzzy matching |
 
-# Change recall mode (all | remote | local)
-openclaw config set plugins.entries.brainjar-openclaw.config.recallMode all
+## Agent Tools
 
-# Adjust min score threshold (0.0 - 1.0)
-openclaw config set plugins.entries.brainjar-openclaw.config.minScore 0.4
+### memory_search
+
+Search across knowledge bases with hybrid search.
+
+```
+query: "deployment workflow"
+mode: "graph"          # optional
+limit: 10              # optional
+kb: "my-knowledge-base" # optional
 ```
 
-### Full config schema
+### memory_retrieve
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `brainjarBin` | string | `"brainjar"` | Path to brainjar binary |
-| `configPath` | string | auto-detect | Path to brainjar.toml |
-| `autoRecall` | boolean | `true` | Inject memories before agent runs |
-| `autoSync` | boolean | `true` | Sync after successful agent runs |
-| `syncOnStartup` | boolean | `true` | Sync when gateway starts |
-| `maxResults` | number | `5` | Max recall results to inject |
-| `minScore` | number | `0.3` | Min score threshold for recall |
-| `recallMode` | string | `"remote"` | `"all"`, `"remote"`, or `"local"` |
+Drill into a specific chunk from search results with surrounding context.
 
-## CLI Usage
-
-```bash
-# Check KB status
-openclaw brainjar status
-
-# Sync memory files (no-wait by default)
-openclaw brainjar sync
-openclaw brainjar sync --wait       # wait for ingestion
-openclaw brainjar sync --force      # re-upload all files
-
-# Search memories
-openclaw brainjar search "deployment workflow"
-openclaw brainjar search --local "branjiar"   # local fuzzy only
-openclaw brainjar search --json "query"        # JSON output
+```
+chunk_id: 1234         # from search results
+lines_before: 20       # optional — raw lines from source file
+lines_after: 20        # optional
+chunks_before: 2       # optional — adjacent chunks
+chunks_after: 2        # optional
 ```
 
-## Agent Tool Usage
+### memory_list
 
-The plugin exposes three tools the LLM can call:
+List all configured knowledge bases with document counts and sync status.
 
-- **`memory_search`** — search across KBs with optional mode/limit
-- **`memory_sync`** — trigger sync (optionally wait, optionally force)
-- **`memory_status`** — show KB status, file counts, last sync times
+### memory_sync
+
+Manually trigger a sync. Supports `--force` to re-index everything.
+
+### memory_status
+
+Show index statistics (document counts, graph stats, last sync time).
 
 ## Development
 
 ```bash
 npm install
 npm run build
-npm run dev    # watch mode
 ```
+
+## License
+
+MIT
