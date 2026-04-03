@@ -1,4 +1,4 @@
-/** Brainjar v2 search modes */
+/** Brainjar search modes (maps to CLI flags: --text, --graph, --fuzzy, --vector, --local, --smart) */
 export type BrainjarSearchMode = "all" | "text" | "graph" | "fuzzy" | "vector" | "local" | "smart";
 
 export interface BrainjarPluginConfig {
