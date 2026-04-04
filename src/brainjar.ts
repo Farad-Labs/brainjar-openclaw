@@ -23,8 +23,11 @@ export interface BrainjarSearchResult {
   file: string;
   score: number;
   sources: string[];
-  excerpt: string;
+  content: string;
+  /** @deprecated use content - kept for back-compat with pre-0.4.0 */
+  excerpt?: string;
   line?: number;
+  chunk_id?: number;
   [key: string]: unknown;
 }
 
@@ -74,7 +77,10 @@ export async function searchBrainjar(
     case "local":
       args.push("--local");
       break;
-    // "all" is the default — no flag needed
+    case "smart":
+      args.push("--smart");
+      break;
+    // "all" is the default - no flag needed
   }
 
   args.push(query);
@@ -85,7 +91,36 @@ export async function searchBrainjar(
     return parsed.results ?? [];
   } catch {
     // Return raw text as a single result if JSON parse fails
-    return [{ file: "unknown", score: 0, sources: [], excerpt: raw.trim() }];
+    return [{ file: "unknown", score: 0, sources: [], content: raw.trim() }];
+  }
+}
+
+/** A KB entry from brainjar list --json */
+export interface BrainjarKBInfo {
+  name: string;
+  description?: string;
+  watch_paths: string[];
+  auto_sync: boolean;
+  documents?: number;
+  last_sync?: string;
+}
+
+/**
+ * Run brainjar list --json and parse output.
+ */
+export async function listBrainjarKBs(
+  bin: string,
+  configPath?: string,
+): Promise<BrainjarKBInfo[]> {
+  const raw = await runBrainjar(bin, ["list", "--json"], configPath);
+  try {
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) return parsed as BrainjarKBInfo[];
+    if (parsed.knowledge_bases && Array.isArray(parsed.knowledge_bases))
+      return parsed.knowledge_bases as BrainjarKBInfo[];
+    return [];
+  } catch {
+    return [];
   }
 }
 
@@ -108,10 +143,33 @@ export function formatMemoriesForContext(
     const score = result.score.toFixed(3);
     const file = result.file;
     const line = result.line ? ` line="${result.line}"` : "";
+    const chunk = result.chunk_id != null ? ` chunk_id="${result.chunk_id}"` : "";
     lines.push(
-      `<memory file="${file}" score="${score}" sources="${sources}"${line}>${result.excerpt}</memory>`,
+      `<memory file="${file}" score="${score}" sources="${sources}"${line}${chunk}>${result.content ?? result.excerpt ?? ""}</memory>`,
     );
   }
 
   return `<brainjar_memories>\n${lines.join("\n")}\n</brainjar_memories>`;
+}
+
+/**
+ * Run brainjar retrieve for a specific chunk and return raw output.
+ */
+export async function retrieveBrainjar(
+  bin: string,
+  chunkId: number,
+  opts: {
+    configPath?: string;
+    linesBefore?: number;
+    linesAfter?: number;
+    chunksBefore?: number;
+    chunksAfter?: number;
+  } = {},
+): Promise<string> {
+  const args: string[] = ["retrieve", String(chunkId), "--json"];
+  if (opts.linesBefore) args.push("--lines-before", String(opts.linesBefore));
+  if (opts.linesAfter) args.push("--lines-after", String(opts.linesAfter));
+  if (opts.chunksBefore) args.push("--chunks-before", String(opts.chunksBefore));
+  if (opts.chunksAfter) args.push("--chunks-after", String(opts.chunksAfter));
+  return runBrainjar(bin, args, opts.configPath);
 }

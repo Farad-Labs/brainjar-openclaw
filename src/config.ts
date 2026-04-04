@@ -1,5 +1,5 @@
-/** Brainjar v2 search modes */
-export type BrainjarSearchMode = "all" | "text" | "graph" | "fuzzy" | "vector" | "local";
+/** Brainjar search modes (maps to CLI flags: --text, --graph, --fuzzy, --vector, --local, --smart) */
+export type BrainjarSearchMode = "all" | "text" | "graph" | "fuzzy" | "vector" | "local" | "smart";
 
 export interface BrainjarPluginConfig {
   /** Path to brainjar binary (default: 'brainjar' in PATH) */
@@ -16,7 +16,7 @@ export interface BrainjarPluginConfig {
   maxResults?: number;
   /** Minimum score threshold for recall results (default: 0.1) */
   minScore?: number;
-  /** Search mode for auto-recall (default: 'all' — FTS + graph + vector) */
+  /** Search mode for auto-recall (default: 'smart' — LLM extracts targeted queries before searching) */
   recallMode?: BrainjarSearchMode;
 }
 
@@ -40,7 +40,7 @@ export function resolveConfig(raw: Record<string, unknown> | undefined): Resolve
     autoSync: cfg.autoSync !== false,
     syncOnStartup: cfg.syncOnStartup !== false,
     maxResults: typeof cfg.maxResults === "number" ? cfg.maxResults : 5,
-    minScore: typeof cfg.minScore === "number" ? cfg.minScore : 0.1,
-    recallMode: cfg.recallMode ?? "all",
+    minScore: typeof cfg.minScore === "number" ? cfg.minScore : 0.001,
+    recallMode: cfg.recallMode ?? "smart",
   };
 }

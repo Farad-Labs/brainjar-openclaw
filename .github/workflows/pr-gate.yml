@@ -1,0 +1,19 @@
+name: PR Gate
+
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  check-source-branch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Block PRs to main from non-dev branches
+        if: github.head_ref != 'dev'
+        run: |
+          echo "❌ PRs to main must come from the dev branch."
+          echo "   Source branch: ${{ github.head_ref }}"
+          exit 1
+      - name: OK
+        if: github.head_ref == 'dev'
+        run: echo "✅ PR from dev → main is allowed."

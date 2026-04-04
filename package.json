@@ -1,6 +1,6 @@
 {
   "name": "brainjar-openclaw",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "OpenClaw memory plugin backed by Brainjar (local SQLite — FTS5, fuzzy, graph, vector search)",
   "main": "dist/index.js",
