@@ -23,7 +23,9 @@ export interface BrainjarSearchResult {
   file: string;
   score: number;
   sources: string[];
-  excerpt: string;
+  content: string;
+  /** @deprecated use content - kept for back-compat with pre-0.4.0 */
+  excerpt?: string;
   line?: number;
   chunk_id?: number;
   [key: string]: unknown;
@@ -78,7 +80,7 @@ export async function searchBrainjar(
     case "smart":
       args.push("--smart");
       break;
-    // "all" is the default — no flag needed
+    // "all" is the default - no flag needed
   }
 
   args.push(query);
@@ -89,7 +91,7 @@ export async function searchBrainjar(
     return parsed.results ?? [];
   } catch {
     // Return raw text as a single result if JSON parse fails
-    return [{ file: "unknown", score: 0, sources: [], excerpt: raw.trim() }];
+    return [{ file: "unknown", score: 0, sources: [], content: raw.trim() }];
   }
 }
 
@@ -143,7 +145,7 @@ export function formatMemoriesForContext(
     const line = result.line ? ` line="${result.line}"` : "";
     const chunk = result.chunk_id != null ? ` chunk_id="${result.chunk_id}"` : "";
     lines.push(
-      `<memory file="${file}" score="${score}" sources="${sources}"${line}${chunk}>${result.excerpt}</memory>`,
+      `<memory file="${file}" score="${score}" sources="${sources}"${line}${chunk}>${result.content ?? result.excerpt ?? ""}</memory>`,
     );
   }
 

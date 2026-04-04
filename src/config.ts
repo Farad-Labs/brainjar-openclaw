@@ -40,7 +40,7 @@ export function resolveConfig(raw: Record<string, unknown> | undefined): Resolve
     autoSync: cfg.autoSync !== false,
     syncOnStartup: cfg.syncOnStartup !== false,
     maxResults: typeof cfg.maxResults === "number" ? cfg.maxResults : 5,
-    minScore: typeof cfg.minScore === "number" ? cfg.minScore : 0.1,
+    minScore: typeof cfg.minScore === "number" ? cfg.minScore : 0.001,
     recallMode: cfg.recallMode ?? "smart",
   };
 }

@@ -215,7 +215,7 @@ Search results return excerpts (snippets). When you need more context:
             const sources = r.sources.length ? ` [${r.sources.join(",")}]` : "";
             const line = r.line ? `:${r.line}` : "";
             const chunk = r.chunk_id != null ? ` [chunk:${r.chunk_id}]` : "";
-            return `${i + 1}. ${r.file}${line}${score}${sources}${chunk}\n${r.excerpt}`;
+            return `${i + 1}. ${r.file}${line}${score}${sources}${chunk}\n${r.content ?? r.excerpt ?? ""}`;
           });
 
           return {
@@ -485,7 +485,7 @@ Search results return excerpts (snippets). When you need more context:
                     const line = r.line ? `:${r.line}` : "";
                     const chunk = r.chunk_id != null ? ` [chunk:${r.chunk_id}]` : "";
                     console.log(`\n${i + 1}. ${r.file}${line}${score}${sources}${chunk}`);
-                    console.log(r.excerpt);
+                    console.log(r.content ?? r.excerpt ?? "");
                   }
                 }
               } catch (err: unknown) {
